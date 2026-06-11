@@ -179,15 +179,15 @@ export default function AddQuestionsPage() {
     if (!id) return;
     setSaving(true);
     try {
+      const subjectId = (testData?.subject_id || testData?.subject) as string;
       const payload = validQs.map(q => ({
         type: 'mcq', question: q.question,
         option1: q.option1, option2: q.option2, option3: q.option3, option4: q.option4,
         correct_option: q.correct_option,
         ...(q.explanation ? { explanation: q.explanation } : {}),
         ...(q.difficulty ? { difficulty: q.difficulty } : {}),
-        ...(q.topic_id ? { topic_id: q.topic_id } : {}),
-        ...(q.sub_topic_id ? { sub_topic_id: q.sub_topic_id } : {}),
         ...(q.media_url ? { media_url: q.media_url } : {}),
+        subject: subjectId,
         test_id: id,
       }));
       const res = await bulkCreateQuestions(payload);

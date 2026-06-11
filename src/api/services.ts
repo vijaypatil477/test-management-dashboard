@@ -12,7 +12,7 @@ import type {
   Question,
 } from '../types';
 
-const USE_MOCK_MODE = true;
+const USE_MOCK_MODE = false;
 
 // Auth
 export const login = (data: LoginRequest) => {
@@ -97,4 +97,3 @@ export const fetchBulkQuestions = (questionIds: string[]) => {
   return api.post<ApiResponse<Question[]>>('/questions/fetchBulk', { question_ids: questionIds })
     .catch(() => mock.mockFetchBulkQuestions(questionIds));
 };
-

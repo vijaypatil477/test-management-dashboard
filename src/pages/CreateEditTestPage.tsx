@@ -6,10 +6,10 @@ import type { Subject, Topic, SubTopic, CreateTestPayload, Test } from '../types
 const TEST_TABS = ['Chapterwise', 'PYQ', 'Mock Test'];
 const DIFFICULTY = ['Easy', 'Medium', 'Difficult'];
 
-function MultiSelect({ label, options, selected, onChange, placeholder, disabled }: {
+function MultiSelect({ label, options, selected, onChange, placeholder, disabled, error }: {
   label: string; options: { id: string; name: string }[];
   selected: string[]; onChange: (ids: string[]) => void;
-  placeholder: string; disabled?: boolean;
+  placeholder: string; disabled?: boolean; error?: string;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -64,6 +64,7 @@ function MultiSelect({ label, options, selected, onChange, placeholder, disabled
           </div>
         )}
       </div>
+      {error && <div className="form-error">{error}</div>}
     </div>
   );
 }
@@ -98,7 +99,7 @@ export default function CreateEditTestPage() {
   const [subTopics, setSubTopics] = useState<SubTopic[]>([]);
 
   const [form, setForm] = useState({
-    name: '', type: 'practice', subject: '',
+    name: '', type: 'chapterwise', subject: '',
     topics: [] as string[], sub_topics: [] as string[],
     correct_marks: 5, wrong_marks: -1, unattempt_marks: 0,
     difficulty: 'Easy', total_time: 0, total_marks: 0, total_questions: 0,
@@ -123,8 +124,13 @@ export default function CreateEditTestPage() {
       setPageLoading(true);
       getTestById(id).then(r => {
         const t = r.data.data;
+        const testType = t.type || 'chapterwise';
+        if (testType === 'chapterwise') setActiveTab(0);
+        else if (testType === 'pyq') setActiveTab(1);
+        else if (testType === 'mock') setActiveTab(2);
+
         setForm({
-          name: t.name || '', type: t.type || 'practice',
+          name: t.name || '', type: testType,
           subject: (t.subject_id as string) || (t.subject as string) || '',
           topics: (t.topics as string[]) || [], sub_topics: (t.sub_topics as string[]) || [],
           correct_marks: (t.correct_marks as number) ?? 5, wrong_marks: (t.wrong_marks as number) ?? -1,
@@ -171,6 +177,7 @@ export default function CreateEditTestPage() {
     const e: Record<string, string> = {};
     if (!form.name.trim()) e.name = 'Required';
     if (!form.subject) e.subject = 'Required';
+    if (form.topics.length === 0) e.topics = 'At least one topic is required';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -186,7 +193,7 @@ export default function CreateEditTestPage() {
         correct_marks: form.correct_marks, wrong_marks: form.wrong_marks,
         unattempt_marks: form.unattempt_marks, difficulty: form.difficulty.toLowerCase(),
         total_time: form.total_time, total_marks: form.total_marks,
-        total_questions: form.total_questions, status: draft ? 'draft' : null,
+        total_questions: form.total_questions, status: 'draft',
       };
       if (isEdit && id) {
         await updateTest(id, payload as Partial<Test>);
@@ -217,7 +224,7 @@ export default function CreateEditTestPage() {
           <button
             key={tab}
             className={`tab-btn ${activeTab === i ? 'active' : ''}`}
-            onClick={() => { setActiveTab(i); if (i === 0) set('type', 'practice'); if (i === 1) set('type', 'pyq'); if (i === 2) set('type', 'mock'); }}
+            onClick={() => { setActiveTab(i); if (i === 0) set('type', 'chapterwise'); if (i === 1) set('type', 'pyq'); if (i === 2) set('type', 'mock'); }}
           >
             {tab}
           </button>
@@ -257,6 +264,7 @@ export default function CreateEditTestPage() {
                 onChange={(ids) => set('topics', ids)}
                 placeholder="Choose from Drop-down"
                 disabled={!form.subject}
+                error={errors.topics}
               />
 
               {/* Sub-topics */}
